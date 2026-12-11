@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevador de safates TAVIL</title>
+<meta name="claude:search" content="Simulació 3D interactiva d'un elevador de caixes de cartró en paral·lelogram per al repte TAVIL. Rodets d'entrada amb guies regulables i barrera, cintes-costella en circuit tancat, dues safates sobre dues cadenes desfasades, transmissió per corretja i control per tres GRAFCET amb detectors B1–B9 i accionaments M1–M5, Y1, Y2. Es pot girar la vista, canviar el format de caixa i el ritme d'arribada, i veure les etapes actives. Maqueta 3D de màquina d'embalatge.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{--bg:#eef1f4;--panel:#ffffff;--fg:#17202a;--mut:#5b6773;--line:#d3d9df;--acc:#0b6bcb;--accfg:#fff;--stage:#dfe5ec;--floor:#aab2bb;--grid:#8f9aa6;--on:#1a9e55;--onbg:#dff5e8;
+--fd:'Space Grotesk',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--panel:#1b222a;--fg:#e6ebf0;--mut:#9aa7b4;--line:#2f3943;--acc:#4da3ff;--accfg:#06111c;--stage:#1d242c;--floor:#2a323b;--grid:#4a5560;--on:#4cc982;--onbg:#163626;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171c;--panel:#1b222a;--fg:#e6ebf0;--mut:#9aa7b4;--line:#2f3943;--acc:#4da3ff;--accfg:#06111c;--stage:#1d242c;--floor:#2a323b;--grid:#4a5560;--on:#4cc982;--onbg:#163626;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--fb);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;flex-direction:column;gap:10px}
+h1{font:600 18px var(--fd);margin:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top p{margin:0;color:var(--mut);font-size:12px}
+#stage{position:relative;flex:1;min-height:340px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--stage);touch-action:none}
+#stage canvas{width:100%;height:100%;display:block}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut);pointer-events:none}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.grp.wide{grid-column:span 2}
+.grp h2{font:600 12px var(--fb);color:var(--mut);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:600 13px var(--fb);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:8px 11px;min-height:40px;cursor:pointer}
+button[aria-pressed="true"],#b-play{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.sl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
+label.sl span{color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.rd{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-variant-numeric:tabular-nums;font-size:13px}
+.rd b{text-align:right}
+.rd small{grid-column:1/-1;color:var(--mut);font-size:11px;line-height:1.35}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+.gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gr h3{font:600 11px var(--fb);margin:0 0 4px;color:var(--mut)}
+.st{display:flex;gap:6px;align-items:center;font-size:12px;padding:2px 4px;border-radius:4px;color:var(--mut)}
+.st b{display:inline-block;min-width:24px;text-align:center;border:1.5px solid var(--line);border-radius:3px;font-size:11px;color:var(--fg)}
+.st.on{background:var(--onbg);color:var(--fg)}.st.on b{border-color:var(--on);background:var(--on);color:#fff}
+.io{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:600 11px var(--fb);padding:2px 6px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
+.chip.on{background:var(--on);border-color:var(--on);color:#fff}
+@media (max-width:700px){
+  .top p{display:none}
+  #stage{flex:none;height:62vh;min-height:300px}
+  .grp.wide{grid-column:auto}
+  .gr{grid-template-columns:1fr 1fr 1fr;gap:4px}.st span{display:none}
+  .hint{display:none}
+}
+</style></head><body>
+<div class="top"><h1>Elevador de safates en paral·lelogram · repte TAVIL</h1><p>Control per tres GRAFCET (entrada · elevador · sortida) · 2 cadenes 08B-1 desfasades 240 mm · 500 → 800 mm</p></div>
+<div id="stage"><div class="hint">Arrossega per girar · roda o pessic per fer zoom · dos dits o botó dret per desplaçar</div></div>
+<div class="panel">
+<div class="grp"><h2>Funcionament</h2><div class="row"><button id="b-play" aria-pressed="true">Paro</button><button id="b-step">Pas</button><button id="b-reset">Reinicia</button></div>
+<label class="sl">Arribada de caixes des de la línia <span id="rd-arr">25 caixes/min</span><input id="s-arr" type="range" min="6" max="30" step="1" value="25"></label>
+<label class="sl">Velocitat de simulació <span id="rd-spd">×1</span><input id="s-spd" type="range" min="0.1" max="2" step="0.1" value="1"></label></div>
+<div class="grp"><h2>Lectures</h2><div class="rd"><span>Cadència real</span><b id="rd-cad">—</b><span>Temps de cicle</span><b id="rd-cyc">—</b><span>Caixes sortides</span><b id="rd-n">0</b><span>Velocitat de la safata</span><b id="rd-v">0</b>
+<small id="rd-note">La caixa següent passa la barrera i espera a la pre-parada (B9) mentre l'elevador puja.</small></div></div>
+<div class="grp wide"><h2>GRAFCET en temps real</h2><div class="gr"><div><h3>Entrada</h3><div id="g-E"></div></div><div><h3>Elevador</h3><div id="g-L"></div></div><div><h3>Sortida</h3><div id="g-S"></div></div></div>
+<div class="io" id="io-b"></div><div class="io" id="io-a"></div></div>
+<div class="grp"><h2>Format de caixa (guies Y2)</h2><div class="row"><button data-box="A" aria-pressed="true" title="28×15×30 cm">Jelly 28×15×30</button><button data-box="B" aria-pressed="false" title="36×23×16 cm">Lisa 36×23×16</button><button data-box="C" aria-pressed="false" title="30×23×10 cm">Pernil 30×23×10</button><button data-box="D" aria-pressed="false" title="14×11×26 cm">Blanca 14×11×26</button></div></div>
+<div class="grp"><h2>Vistes</h2><div class="row"><button data-view="iso">Isomètrica</button><button data-view="front">Frontal</button><button data-view="side">Lateral</button><button data-view="top">Planta</button><button data-view="entry">Entrada</button><button data-view="drive">Transmissió</button><button data-view="exit">Sortida</button></div></div>
+<div class="grp"><h2>Capes</h2><label class="chk"><input id="t-guard" type="checkbox" checked> Tancament</label><label class="chk"><input id="t-lab" type="checkbox" checked> Etiquetes</label><label class="chk"><input id="t-plate" type="checkbox" checked> Placa lateral propera</label><label class="chk"><input id="t-chain" type="checkbox" checked> Cadena</label></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+var D={"UX0": -275, "GX0": -300, "Z": 40, "RIB_BACK": 250, "BOX_L": 360, "BOX_W": 360, "BOX_H": 380, "SUP_E": -330, "SUP_S": 700, "RAIL_MID": 460, "SHAFT_L": 70, "DRIVE_L": 584, "SEC_DL": 319.05341574448585, "SEC_DR": 546.8485625657652, "SEC_NL": 72, "SEC_NR": 108, "R": 80.93389225420808, "FX": 423.80329134962744, "LOOP": 1752.5999999999997, "PITCH": 876.2999999999998, "N_LINKS": 138, "N_TRAY": 2, "H_BOT": 260, "H_FLAT": 782, "H_PICK": 468, "HC": 120, "OY": 240, "HF": 1300, "X_E": 110, "X_S": 190, "CEN": [[80.93389225420808, 340.9338922542081], [80.93389225420808, 701.0661077457919], [342.86939909541934, 701.0661077457919], [342.86939909541934, 340.9338922542081]], "V25": 0.3651249999999999, "V20": 0.2920999999999999, "PATH": [[80.93, 260.0], [76.7, 260.11], [72.47, 260.44], [68.27, 261.0], [64.11, 261.77], [59.99, 262.76], [55.92, 263.96], [51.93, 265.38], [48.02, 267.0], [44.19, 268.82], [40.47, 270.84], [36.85, 273.06], [33.36, 275.46], [30.0, 278.04], [26.78, 280.79], [23.7, 283.7], [20.79, 286.78], [18.04, 290.0], [15.46, 293.36], [13.06, 296.85], [10.84, 300.47], [8.82, 304.19], [7.0, 308.02], [5.38, 311.93], [3.96, 315.92], [2.76, 319.99], [1.77, 324.11], [1.0, 328.27], [0.44, 332.47], [0.11, 336.7], [0.0, 340.93], [0.0, 701.07], [0.11, 705.3], [0.44, 709.53], [1.0, 713.73], [1.77, 717.89], [2.76, 722.01], [3.96, 726.08], [5.38, 730.07], [7.0, 733.98], [8.82, 737.81], [10.84, 741.53], [13.06, 745.15], [15.46, 748.64], [18.04, 752.0], [20.79, 755.22], [23.7, 758.3], [26.78, 761.21], [30.0, 763.96], [33.36, 766.54], [36.85, 768.94], [40.47, 771.16], [44.19, 773.18], [48.02, 775.0], [51.93, 776.62], [55.92, 778.04], [59.99, 779.24], [64.11, 780.23], [68.27, 781.0], [72.47, 781.56], [76.7, 781.89], [80.93, 782.0], [342.87, 782.0], [347.11, 781.89], [351.33, 781.56], [355.53, 781.0], [359.7, 780.23], [363.82, 779.24], [367.88, 778.04], [371.87, 776.62], [375.79, 775.0], [379.61, 773.18], [383.34, 771.16], [386.95, 768.94], [390.44, 766.54], [393.8, 763.96], [397.02, 761.21], [400.1, 758.3], [403.02, 755.22], [405.77, 752.0], [408.35, 748.64], [410.75, 745.15], [412.96, 741.53], [414.98, 737.81], [416.81, 733.98], [418.43, 730.07], [419.84, 726.08], [421.05, 722.01], [422.03, 717.89], [422.81, 713.73], [423.36, 709.53], [423.69, 705.3], [423.8, 701.07], [423.8, 340.93], [423.69, 336.7], [423.36, 332.47], [422.81, 328.27], [422.03, 324.11], [421.05, 319.99], [419.84, 315.92], [418.43, 311.93], [416.81, 308.02], [414.98, 304.19], [412.96, 300.47], [410.75, 296.85], [408.35, 293.36], [405.77, 290.0], [403.02, 286.78], [400.1, 283.7], [397.02, 280.79], [393.8, 278.04], [390.44, 275.46], [386.95, 273.06], [383.34, 270.84], [379.61, 268.82], [375.79, 267.0], [371.87, 265.38], [367.88, 263.96], [363.82, 262.76], [359.7, 261.77], [355.53, 261.0], [351.33, 260.44], [347.11, 260.11], [342.87, 260.0]], "CUM": [0.0, 4.237, 8.474, 12.712, 16.949, 21.186, 25.423, 29.66, 33.898, 38.135, 42.372, 46.609, 50.846, 55.084, 59.321, 63.558, 67.795, 72.032, 76.27, 80.507, 84.744, 88.981, 93.219, 97.456, 101.693, 105.93, 110.167, 114.405, 118.642, 122.879, 127.116, 487.248, 491.486, 495.723, 499.96, 504.197, 508.434, 512.672, 516.909, 521.146, 525.383, 529.62, 533.858, 538.095, 542.332, 546.569, 550.806, 555.044, 559.281, 563.518, 567.755, 571.992, 576.23, 580.467, 584.704, 588.941, 593.178, 597.416, 601.653, 605.89, 610.127, 614.364, 876.3, 880.537, 884.774, 889.012, 893.249, 897.486, 901.723, 905.96, 910.198, 914.435, 918.672, 922.909, 927.146, 931.384, 935.621, 939.858, 944.095, 948.332, 952.57, 956.807, 961.044, 965.281, 969.519, 973.756, 977.993, 982.23, 986.467, 990.705, 994.942, 999.179, 1003.416, 1363.548, 1367.786, 1372.023, 1376.26, 1380.497, 1384.734, 1388.972, 1393.209, 1397.446, 1401.683, 1405.92, 1410.158, 1414.395, 1418.632, 1422.869, 1427.106, 1431.344, 1435.581, 1439.818, 1444.055, 1448.292, 1452.53, 1456.767, 1461.004, 1465.241, 1469.478, 1473.716, 1477.953, 1482.19, 1486.427, 1490.664, 1752.6], "BELT_Z": [-144, -72, 0, 72, 144], "RIB_Z": [-180, -108, -36, 36, 108, 180]};
+/* ===== NUCLEO: escena, materiales, geometrias reales (unidades en mm; x avance, y altura, z ancho) ===== */
+var $ = function(id){ return document.getElementById(id); };
+var stage = $('stage');
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.78;
+stage.insertBefore(renderer.domElement, stage.firstChild);
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(36, 1, 20, 40000);
+camera.position.set(1900, 1250, 2100);
+var controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(330, 480, 0); controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 250; controls.maxDistance = 9000;
+(function(){
+  var ec = document.createElement('canvas'); ec.width = 512; ec.height = 256; var eg = ec.getContext('2d');
+  var gr = eg.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.42, '#e3e9f0'); gr.addColorStop(0.5, '#a9b2bc'); gr.addColorStop(1, '#69717b');
+  eg.fillStyle = gr; eg.fillRect(0, 0, 512, 256); eg.fillStyle = '#ffffff';
+  for (var i = 0; i < 10; i++) eg.fillRect(i * 52 + 8, 36, 34, 12);
+  var et = new THREE.CanvasTexture(ec); et.mapping = THREE.EquirectangularReflectionMapping; et.encoding = THREE.sRGBEncoding;
+  var pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(et).texture; pm.dispose();
+})();
+scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x6a7078, 0.45));
+var sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(1500, 2800, 1800); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+['left','right','top','bottom'].forEach(function(k, i){ sun.shadow.camera[k] = (i < 2 ? 1 : 1) * (i % 2 ? 1 : -1) * 2200; });
+sun.shadow.camera.near = 100; sun.shadow.camera.far = 7000; sun.shadow.bias = -0.0006; scene.add(sun);
+var fill = new THREE.DirectionalLight(0xbfd4ff, 0.35); fill.position.set(-1800, 900, -1200); scene.add(fill);
+
+var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), new THREE.MeshStandardMaterial({ color: 0xaab2bb, roughness: 0.38, metalness: 0.12 }));
+floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.set(400, -0.5, 0); floorMesh.receiveShadow = true; scene.add(floorMesh);
+var gridH = null;
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function applyTheme(){
+  scene.background = new THREE.Color(cssVar('--stage') || '#dfe5ec');
+  floorMesh.material.color = new THREE.Color(cssVar('--floor') || '#aab2bb');
+  if (gridH) { scene.remove(gridH); gridH.geometry.dispose(); }
+  gridH = new THREE.GridHelper(6000, 60, new THREE.Color(cssVar('--grid') || '#8f9aa6'), new THREE.Color(cssVar('--grid') || '#8f9aa6'));
+  gridH.position.set(400, 0.2, 0); gridH.material.opacity = 0.25; gridH.material.transparent = true; scene.add(gridH);
+}
+applyTheme();
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', applyTheme); }
+function resize(){ var w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+
+/* ---------- materiales ---------- */
+function MT(c, r, m, o){ return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r === undefined ? 0.5 : r, metalness: m === undefined ? 0.3 : m }, o || {})); }
+var M = {
+  alu: MT(0xb4babf, 0.36, 0.94), aluDark: MT(0x8e959d, 0.4, 0.9), steel: MT(0xb9bfc6, 0.36, 0.92), zinc: MT(0xaab1b8, 0.5, 0.8), guide: MT(0x2f6fb5, 0.6, 0.0), bronze: MT(0xb08d57, 0.45, 0.7),
+  black: MT(0x181b1f, 0.55, 0.3), rubber: MT(0x1f2226, 0.92, 0), belt: MT(0x2b2f35, 0.9, 0), plate: MT(0xb4bbc2, 0.48, 0.85),
+  yellow: MT(0xf2c200, 0.5, 0.1), red: MT(0xc8102e, 0.45, 0.2), servo: MT(0x1d2025, 0.5, 0.55), gear: MT(0xc9ced4, 0.4, 0.75),
+  inox: MT(0xaeb4ba, 0.34, 0.96), galv: MT(0xa7aeb5, 0.5, 0.85), motor: MT(0x20242a, 0.55, 0.5),
+  cab: MT(0xb0b6bc, 0.36, 0.92), glass: new THREE.MeshStandardMaterial({ color: 0x9ed0ff, transparent: true, opacity: 0.25, roughness: 0.1, metalness: 0 }),
+  led: new THREE.MeshBasicMaterial({ color: 0x3a4450 }), kraft: MT(0xb88c52, 0.92, 0), kraftD: MT(0x9a7240, 0.92, 0), tape: MT(0xe8d9b5, 0.6, 0),
+  print: new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide }), white: new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+};
+function sh(m){ m.castShadow = true; m.receiveShadow = true; return m; }
+function box(w, h, d, x, y, z, mat, parent){ var m = sh(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)); m.position.set(x, y, z); (parent || scene).add(m); return m; }
+function cyl(r, len, axis, x, y, z, mat, parent, seg){
+  var m = sh(new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg || 28), mat));
+  if (axis === 'x') m.rotation.z = Math.PI / 2; else if (axis === 'z') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); (parent || scene).add(m); return m;
+}
+
+/* ---------- perfil de aluminio 40x40 ranura 8 (seccion real extruida) ---------- */
+var profShape = (function(){
+  var s = new THREE.Shape(), r = 4, h = 20;
+  s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h);
+  s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+  var p = new THREE.Path(), g = 18, q = 2; p.moveTo(-g + q, -g); p.lineTo(g - q, -g); p.quadraticCurveTo(g, -g, g, -g + q); p.lineTo(g, g - q); p.quadraticCurveTo(g, g, g - q, g);
+  p.lineTo(-g + q, g); p.quadraticCurveTo(-g, g, -g, g - q); p.lineTo(-g, -g + q); p.quadraticCurveTo(-g, -g, -g + q, -g); s.holes.push(p);
+  return s;
+})();
+var profGeoCache = {};
+function profile(len, axis, x, y, z, parent){
+  var g = profGeoCache[len]; if (!g) { g = new THREE.ExtrudeGeometry(profShape, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); profGeoCache[len] = g; }
+  var m = sh(new THREE.Mesh(g, M.inox)); // eje del perfil = z local
+  if (axis === 'x') m.rotation.y = Math.PI / 2; else if (axis === 'y') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); (parent || scene).add(m); return m;
+}
+
+/* ---------- pinon 08B-1 Z25 con dientes, cubo y aligeramientos ---------- */
+function sprocketGeo(Z, R, rr, ra, bore, thick){
+  var pts = [], i, k;
+  for (i = 0; i < Z; i++) {
+    var a = i * 2 * Math.PI / Z, cx = R * Math.cos(a), cy = R * Math.sin(a);
+    for (k = -6; k <= 6; k++) { var f = a + Math.PI + k * (75 * Math.PI / 180) / 6; pts.push([cx + rr * Math.cos(f), cy + rr * Math.sin(f)]); }
+    var at = a + Math.PI / Z; pts.push([ra * Math.cos(at - 0.02), ra * Math.sin(at - 0.02)]); pts.push([ra * Math.cos(at + 0.02), ra * Math.sin(at + 0.02)]);
+  }
+  pts.sort(function(p, q){ return Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]); });
+  var s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  var h = new THREE.Path(); h.absarc(0, 0, bore, 0, Math.PI * 2, true); s.holes.push(h);
+  for (i = 0; i < 5; i++) { var ha = i * 2 * Math.PI / 5, hp = new THREE.Path(); hp.absarc(0.55 * R * Math.cos(ha), 0.55 * R * Math.sin(ha), 0.14 * R, 0, Math.PI * 2, true); s.holes.push(hp); }
+  var g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }); g.translate(0, 0, -thick / 2); return g;
+}
+var R17 = 12.7 / Math.sin(Math.PI / 17) / 2, spGeo = sprocketGeo(D.Z, D.R, 4.4, D.R + 3.2, 18, 7.2), spGeo17 = sprocketGeo(17, R17, 4.4, R17 + 2.9, 12, 7.2), spGeo25 = sprocketGeo(25, 50.66, 4.4, 53.4, 12, 7.2);
+function sprocket(x, y, z, parent, small){
+  var g = new THREE.Group(); g.position.set(x, y, z);
+  g.add(sh(new THREE.Mesh(small === 2 ? spGeo25 : small ? spGeo17 : spGeo, M.steel)));
+  var hub = sh(new THREE.Mesh(new THREE.CylinderGeometry(small === 2 ? 20 : small ? 12 : 24, small === 2 ? 20 : small ? 12 : 24, 18, 28), M.steel)); hub.rotation.x = Math.PI / 2; hub.position.z = (z > 0 ? 1 : -1) * 10; g.add(hub);
+  (parent || scene).add(g); return g;
+}
+/* ---------- carton abierto con producto, cinta de embalaje e impresion ---------- */
+var prodGeo = new THREE.SphereGeometry(13, 10, 8);
+var prodMats = [0xe4572e, 0x29b6a8, 0xf3c13a].map(function(c){ return new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }); });
+var labelCache = {};
+function boxLabelMat(f){
+  var key = f.n; if (labelCache[key]) return labelCache[key];
+  var c = document.createElement('canvas'); c.width = 512; c.height = 320; var g = c.getContext('2d');
+  g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, 512, 320); g.strokeStyle = '#1d3557'; g.lineWidth = 8; g.strokeRect(10, 10, 492, 300);
+  g.fillStyle = '#1d3557'; g.fillRect(10, 10, 492, 74);
+  g.fillStyle = '#ffffff'; g.font = '700 46px Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('REPTE TAVIL', 30, 49);
+  g.font = '600 22px Arial, sans-serif'; g.textAlign = 'right'; g.fillText('EEBE · 2026', 484, 49); g.textAlign = 'left';
+  g.fillStyle = '#1d3557'; g.font = '700 58px Arial, sans-serif'; g.fillText(f.n, 30, 140);
+  g.font = '500 26px Arial, sans-serif'; g.fillStyle = '#44505c'; g.fillText((f.L / 10) + ' × ' + (f.W / 10) + ' × ' + (f.H / 10) + ' cm', 30, 196);
+  g.fillStyle = '#111'; for (var i = 0; i < 46; i++) { var w = [2, 4, 3, 6][(i * 7) % 4]; g.fillRect(30 + i * 6.2, 232, w, 56); }
+  g.strokeStyle = '#1d3557'; g.lineWidth = 6; [380, 430].forEach(function(x){ g.beginPath(); g.moveTo(x, 290); g.lineTo(x, 225); g.stroke(); g.beginPath(); g.moveTo(x - 18, 245); g.lineTo(x, 222); g.lineTo(x + 18, 245); g.stroke(); });
+  var t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+  return (labelCache[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, metalness: 0 }));
+}
+function makeBox(L, W, H, full, seed, fmt){
+  var g = new THREE.Group(), t = 3;
+  box(L, t, W, 0, t / 2, 0, M.kraftD, g);
+  box(t, H, W, L / 2 - t / 2, H / 2, 0, M.kraft, g); box(t, H, W, -L / 2 + t / 2, H / 2, 0, M.kraft, g);
+  box(L, H, t, 0, H / 2, W / 2 - t / 2, M.kraft, g); box(L, H, t, 0, H / 2, -W / 2 + t / 2, M.kraft, g);
+  [1, -1].forEach(function(p){
+    var hg = new THREE.Group(); hg.position.set(p * L / 2, H, 0);
+    var m = sh(new THREE.Mesh(new THREE.BoxGeometry(L * 0.22, t, W), M.kraftD)); m.position.x = p * L * 0.11; hg.add(m); hg.rotation.z = p * 0.95; g.add(hg);
+    var hg2 = new THREE.Group(); hg2.position.set(0, H, p * W / 2);
+    var m2 = sh(new THREE.Mesh(new THREE.BoxGeometry(L, t, W * 0.22), M.kraftD)); m2.position.z = p * W * 0.11; hg2.add(m2); hg2.rotation.x = -p * 0.95; g.add(hg2);
+  });
+  var lm = boxLabelMat(fmt || { n: '', L: L, W: W, H: H }), lw = Math.min(L * 0.72, H * 1.1), lh = Math.min(H * 0.62, lw * 0.62);
+  [1, -1].forEach(function(sg){
+    var pr = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), lm); pr.position.set(0, H * 0.5, sg * (W / 2 + 0.8)); if (sg < 0) pr.rotation.y = Math.PI; g.add(pr);
+  });
+  var tp = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.98, 48), M.tape); tp.rotation.x = -Math.PI / 2; tp.position.set(0, H + 0.5, 0); if (!full) g.add(tp);
+  if (full) {
+    var r = seed * 9301 + 49297, n = Math.floor(L * W / 900);
+    var rnd = function(){ r = (r * 9301 + 49297) % 233280; return r / 233280; };
+    for (var i = 0; i < n; i++) { var p = sh(new THREE.Mesh(prodGeo, prodMats[i % 3])); p.position.set((rnd() - 0.5) * (L - 40), 14 + rnd() * H * 0.55, (rnd() - 0.5) * (W - 40)); g.add(p); }
+  }
+  g.userData = { L: L, W: W, H: H }; return g;
+}
+
+var spk = [];
+/* ---------- etiquetas ---------- */
+var labels = new THREE.Group(); scene.add(labels);
+function label(text, x, y, z, w){
+  /* amplada segons el text; alçada fixa en mm (w < 100 → etiqueta petita de detector) */
+  var m = document.createElement('canvas').getContext('2d'); m.font = '600 40px Inter, Arial, sans-serif';
+  var cw = Math.ceil(m.measureText(text).width) + 56, c = document.createElement('canvas'); c.width = cw; c.height = 96; var g = c.getContext('2d');
+  g.fillStyle = 'rgba(14,20,28,0.88)'; if (g.roundRect) { g.beginPath(); g.roundRect(4, 8, cw - 8, 80, 16); g.fill(); } else g.fillRect(4, 8, cw - 8, 80);
+  g.fillStyle = '#fff'; g.font = '600 40px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cw / 2, 49);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  var hh = w && w < 100 ? 34 : 46; sp.scale.set(hh * cw / 96, hh, 1); sp.position.set(x, y, z); sp.renderOrder = 10; labels.add(sp);
+}
+
+/* ===== BASTIDOR, PLACAS, EJES, PIÑONES, ACCIONAMIENTO, CINTAS, PROTECCIONES ===== */
+var FX = D.FX, CEN = D.CEN, machine = new THREE.Group(); scene.add(machine);
+
+/* placas laterales 15 mm con ventanas de aligeramiento */
+function plateGeo(dy){
+  var s = new THREE.Shape(), x0 = -170, x1 = FX + 170, y0 = 0, y1 = D.HF;
+  s.moveTo(x0, y0); s.lineTo(x1, y0); s.lineTo(x1, y1); s.lineTo(x0, y1); s.lineTo(x0, y0);
+  var w = new THREE.Path(); w.moveTo(120, 400 + dy); w.lineTo(280, 400 + dy); w.lineTo(280, 640 + dy); w.lineTo(120, 640 + dy); w.lineTo(120, 400 + dy); s.holes.push(w);
+  CEN.forEach(function(c){ var h = new THREE.Path(); h.absarc(c[0], c[1] + dy, 16, 0, Math.PI * 2, true); s.holes.push(h); });
+  var d = new THREE.Path(); d.absarc(FX / 2, 50, 16, 0, Math.PI * 2, true); s.holes.push(d);
+  return new THREE.ExtrudeGeometry(s, { depth: 15, bevelEnabled: false });
+}
+var nearItems = [];
+[-1, 1].forEach(function(sg){
+  var m = sh(new THREE.Mesh(plateGeo(sg > 0 ? D.OY : 0), M.plate)); m.position.set(0, 0, sg > 0 ? 270 : -285); machine.add(m); if (sg > 0) nearItems.push(m);
+});
+/* marco de perfil 40x40: 4 montantes, largueros base y superiores, travesaños */
+var UX = [D.UX0, FX + 215], UZ = [-315, 315], RL = FX + 195 - (D.UX0 + 20), RC = (D.UX0 + FX + 215) / 2;
+UX.forEach(function(x){ UZ.forEach(function(z){ profile(D.HF, 'y', x, D.HF / 2, z, machine); box(90, 10, 90, x, 5, z, M.black, machine); cyl(14, 40, 'y', x, -20, z, M.black, machine, 16); }); });
+UZ.forEach(function(z){
+  profile(RL, 'x', RC, 20, z, machine); profile(RL, 'x', RC, D.HF - 20, z, machine);
+  profile(RL, 'x', RC, D.RAIL_MID, z, machine);
+});
+UX.forEach(function(x){ [20, D.HF - 20].forEach(function(y){ profile(590, 'z', x, y, 0, machine); }); });
+/* separadores de fijación placa -> larguero (10 mm) */
+(function(){ var Wp = FX + 340, us = [40, 200, Wp - 200, Wp - 40], pts = []; [20, D.HF - 20].forEach(function(v){ us.forEach(function(u){ pts.push([u, v]); }); }); [40, Wp - 40].forEach(function(u){ pts.push([u, D.RAIL_MID]); });
+  pts.forEach(function(p){ [-1, 1].forEach(function(sg){ box(25, 25, 10, p[0] - 170, p[1], sg * 290, M.steel, machine); }); }); })();
+/* ejes y rodamientos de las 4 ruedas */
+CEN.forEach(function(c0, i){
+  [-1, 1].forEach(function(sg){
+    var c = [c0[0], c0[1] + (sg > 0 ? D.OY : 0)];
+    cyl(10, D.SHAFT_L, 'z', c[0], c[1], sg * (222 + D.SHAFT_L / 2), M.steel, machine, 20); // eje corto Ø20, z=222..292
+    spk.push(sprocket(c[0], c[1], sg * 229, machine));
+    var bf = cyl(15, 1.5, 'z', c[0], c[1], sg * 269.25, M.bronze || M.steel, machine, 24); if (sg > 0) nearItems.push(bf); // casquillo con brida (cara interior)
+    var bh = cyl(11.5, 18.5, 'z', c[0], c[1], sg * 279.25, M.bronze || M.steel, machine, 24); if (sg > 0) nearItems.push(bh);
+    var br = cyl(11, 1.5, 'z', c[0], c[1], sg * 289.8, M.black, machine, 16); if (sg > 0) nearItems.push(br); // anillo elástico
+  });
+});
+/* tensor de la rueda inferior izquierda: ranura + tornillo */
+box(80, 14, 3, CEN[0][0], CEN[0][1] + D.OY, 288, M.black, machine); box(80, 14, 3, CEN[0][0], CEN[0][1], -288, M.black, machine);
+cyl(5, 70, 'x', CEN[0][0] - 60, CEN[0][1] + D.OY, 300, M.steel, machine, 12); cyl(5, 70, 'x', CEN[0][0] - 60, CEN[0][1], -300, M.steel, machine, 12);
+
+
+/* ===== CORRETGES: traçat tancat sobre politges (tangents exactes + arcs) ===== */
+/* C: [{x, y, r}] en ordre de recorregut horari; r > 0 la politja queda a l'interior del bucle, r < 0 a l'exterior */
+function beltLoop(C){
+  var n = C.length, T = [], i;
+  for (i = 0; i < n; i++) {
+    var a = C[i], b = C[(i + 1) % n], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    var k = (a.r - b.r) / L, h = Math.sqrt(Math.max(0, 1 - k * k)), nx = k * ux - h * uy, ny = k * uy + h * ux;
+    T.push({ p: [a.x + a.r * nx, a.y + a.r * ny], q: [b.x + b.r * nx, b.y + b.r * ny], a: Math.atan2(ny, nx) });
+  }
+  var pts = [];
+  for (i = 0; i < n; i++) {
+    var c = C[i], tin = T[(i - 1 + n) % n], tout = T[i], a0 = tin.a, d = tout.a - a0;
+    if (c.r > 0) { while (d > 1e-9) d -= 2 * Math.PI; } else { while (d < -1e-9) d += 2 * Math.PI; }
+    var ns = Math.max(3, Math.ceil(Math.abs(d * c.r) / 4));
+    for (var j = 0; j <= ns; j++) { var aa = a0 + d * j / ns; pts.push([c.x + c.r * Math.cos(aa), c.y + c.r * Math.sin(aa)]); }
+    var st = Math.max(1, Math.ceil(Math.hypot(tout.q[0] - tout.p[0], tout.q[1] - tout.p[1]) / 40));
+    for (j = 1; j < st; j++) pts.push([tout.p[0] + (tout.q[0] - tout.p[0]) * j / st, tout.p[1] + (tout.q[1] - tout.p[1]) * j / st]);
+  }
+  pts.push(pts[0].slice());
+  var cum = [0]; for (i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts: pts, cum: cum, len: cum[cum.length - 1], C: C };
+}
+function loopPos(L, s){
+  s = ((s % L.len) + L.len) % L.len; var lo = 0, hi = L.cum.length - 1;
+  while (hi - lo > 1) { var m = (lo + hi) >> 1; if (L.cum[m] <= s) lo = m; else hi = m; }
+  var a = L.pts[lo], b = L.pts[hi], t = (s - L.cum[lo]) / Math.max(L.cum[hi] - L.cum[lo], 1e-9);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
+}
+/* cinta com a banda contínua (UV al llarg del recorregut per animar-la desplaçant la textura) */
+function ribbon(L, width, z, mat, period, parent){
+  var P = L.pts, n = P.length, pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), idx = [];
+  for (var i = 0; i < n; i++) {
+    for (var s = 0; s < 2; s++) { var o = (i * 2 + s); pos[o * 3] = P[i][0]; pos[o * 3 + 1] = P[i][1]; pos[o * 3 + 2] = z + (s ? width / 2 : -width / 2); uv[o * 2] = L.cum[i] / period; uv[o * 2 + 1] = s; }
+    if (i < n - 1) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  var m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; (parent || machine).add(m); return m;
+}
+function beltSide(C, half, w, z, mat, parent){
+  var o = beltLoop(C.map(function(c){ return { x: c.x, y: c.y, r: c.r + half }; })), n = beltLoop(C.map(function(c){ return { x: c.x, y: c.y, r: c.r - half }; }));
+  var shp = new THREE.Shape(o.pts.map(function(p){ return new THREE.Vector2(p[0], p[1]); }));
+  shp.holes.push(new THREE.Path(n.pts.slice().reverse().map(function(p){ return new THREE.Vector2(p[0], p[1]); })));
+  var g = new THREE.ExtrudeGeometry(shp, { depth: w, bevelEnabled: false, curveSegments: 4 }); g.translate(0, 0, z - w / 2);
+  var m = new THREE.Mesh(g, mat); m.castShadow = true; (parent || machine).add(m); return m;
+}
+var toothMarks = [];
+function teeth(L, z, pitch, parent){
+  var n = Math.floor(L.len / pitch), im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.5, 3.2, 1.2), MT(0x8b939c, 0.5, 0.2), n * 2);
+  (parent || machine).add(im); var t = { im: im, L: L, n: n, pitch: L.len / n, z: z }; toothMarks.push(t); return t;
+}
+var tdum = new THREE.Object3D();
+function updTeeth(t, travel){
+  for (var i = 0; i < t.n; i++) { var p = loopPos(t.L, travel + i * t.pitch); tdum.position.set(p[0], p[1], 0); tdum.rotation.set(0, 0, p[2]);
+    [-1, 1].forEach(function(k, j){ tdum.position.z = t.z + k * t.w; tdum.updateMatrix(); t.im.setMatrixAt(i * 2 + j, tdum.matrix); }); }
+  t.im.instanceMatrix.needsUpdate = true;
+}
+function stripeTex(base, line, period, lw){
+  var c = document.createElement('canvas'); c.width = 64; c.height = 8; var g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 64, 8); g.fillStyle = line; g.fillRect(0, 0, Math.max(2, 64 * lw / period), 8);
+  var t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t;
+}
+/* politja dentada amb valones i forats d'alleugeriment (gira amb rotation.z) */
+var pulleyTex = (function(){ var c = document.createElement('canvas'); c.width = 128; c.height = 8; var g = c.getContext('2d'); g.fillStyle = '#9aa2ab'; g.fillRect(0, 0, 128, 8);
+  g.fillStyle = '#5b636c'; for (var i = 0; i < 32; i++) g.fillRect(i * 4, 0, 2, 8); return new THREE.CanvasTexture(c); })();
+function pulley(x, y, z, r, w, parent){
+  var g = new THREE.Group(); g.position.set(x, y, z);
+  var body = sh(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 40), [new THREE.MeshStandardMaterial({ map: pulleyTex, roughness: 0.4, metalness: 0.8 }), M.steel, M.steel]));
+  body.rotation.x = Math.PI / 2; g.add(body);
+  [-1, 1].forEach(function(k){ var f = cyl(r + 4, 1.6, 'z', 0, 0, k * (w / 2 + 0.8), M.steel, g, 40); });
+  for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2; cyl(r * 0.18, w + 4, 'z', r * 0.55 * Math.cos(a), r * 0.55 * Math.sin(a), 0, M.black, g, 14); }
+  cyl(r * 0.32, w + 6, 'z', 0, 0, 0, M.zinc, g, 20);
+  (parent || machine).add(g); return g;
+}
+
+/* ===== ACCIONAMENT DE L'ELEVADOR (M3): servomotor + reductor angular i = 40 + corretja dentada a cada costat ===== */
+var DX = FX / 2, DY = 50, R1 = 30, R2 = 44, BZ = 256;
+cyl(12.5, D.DRIVE_L, 'z', DX, DY, 0, M.steel, machine, 24);
+[-1, 1].forEach(function(sg){ cyl(14, 18.5, 'z', DX, DY, sg * 279.25, M.bronze, machine, 24); cyl(17.5, 1.5, 'z', DX, DY, sg * 269.2, M.bronze, machine, 24); });
+box(120, 100, 120, DX, DY, 0, M.gear, machine);              // reductor angular
+cyl(40, 20, 'x', DX + 70, DY, 0, M.steel, machine, 24);      // brida
+cyl(34, 150, 'x', DX + 155, DY, 0, M.servo, machine, 28);    // servomotor
+box(70, 70, 70, DX + 265, DY, 0, M.servo, machine);          // fre + encoder
+var servoFan = new THREE.Group(); servoFan.position.set(DX + 320, DY, 0); machine.add(servoFan);
+cyl(16, 30, 'x', 0, 0, 0, M.black, servoFan, 16); for (var fb = 0; fb < 3; fb++) { var bl = box(6, 30, 4, 18, 0, 0, M.zinc, servoFan); bl.rotation.x = fb * Math.PI / 3; }
+var drivePulleys = [], driveBelts = [], driveBeltTex = stripeTex('#1c1f23', '#3e444c', 8, 3);
+var driveBeltMat = new THREE.MeshStandardMaterial({ map: driveBeltTex, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+[-1, 1].forEach(function(sg){
+  var oy = sg > 0 ? D.OY : 0, cx = CEN[3][0], cy = CEN[3][1] + oy;
+  var bd = box(130, 68, 12, DX, DY, sg * 291, M.zinc, machine); if (sg > 0) nearItems.push(bd); cyl(24, 32, 'z', DX, DY, sg * 309, M.zinc, machine, 24);
+  drivePulleys.push({ g: pulley(DX, DY, sg * BZ, R1, 14), r: R1 }, { g: pulley(cx, cy, sg * BZ, R2, 14), r: R2 });
+  var L = beltLoop([{ x: DX, y: DY, r: R1 + 1.5 }, { x: cx, y: cy, r: R2 + 1.5 }]);
+  var rb = ribbon(L, 15, sg * BZ, driveBeltMat, 8); driveBelts.push(rb);
+  beltSide([{ x: DX, y: DY, r: R1 + 1.5 }, { x: cx, y: cy, r: R2 + 1.5 }], 1.6, 15, sg * BZ, M.black);
+  var tt = teeth(L, sg * BZ, 16); tt.w = 7.9;
+});
+
+/* guías de cadena de UHMWPE (absorben el esfuerzo lateral de los pernos de bandeja) en los 4 ramales rectos de ambos lados */
+[-1, 1].forEach(function(sg){
+  var dy = sg > 0 ? D.OY : 0, zc = sg * 229, hv = CEN[1][1] - CEN[0][1] - 90, hw = CEN[2][0] - CEN[1][0] - 90;
+  [0, FX].forEach(function(xv){                        // ramales verticales
+    [-1, 1].forEach(function(k){ box(7, hv, 14, xv + k * 11, (CEN[0][1] + CEN[1][1]) / 2 + dy, zc, M.guide, machine); });
+  });
+  [D.H_BOT, D.H_FLAT].forEach(function(yh){            // ramales horizontales
+    [-1, 1].forEach(function(k){ box(hw, 7, 14, FX / 2, yh + k * 11 + dy, zc, M.guide, machine); });
+  });
+});
+
+var rollMat = (function(){ var c = document.createElement('canvas'); c.width = 64; c.height = 64; var g = c.getContext('2d');
+  g.fillStyle = '#c9ced4'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#7d848c'; g.fillRect(0, 0, 8, 64);
+  return new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.35, metalness: 0.9 }); })();
+
+/* ===== CINTES-COSTELLA (circuit tancat: tambor de cua motor, nas Ø12 i rodet de retorn) =====
+   Cada cinta estreta (5 × 36 mm) envolta el seu portant: els travessers queden dins del bucle (entre el tram de transport
+   i el de retorn) i els peus queden fora de l'ample de les cintes i fora del volum que escombren les safates. */
+var CONV = {};
+function cintaCostella(id, x0, x1, top){
+  var g = new THREE.Group(), C, carr, beams, tail, nose, idl, legH;
+  if (id === 'in') { tail = { x: x0 + 35, y: top - 35, r: 35 }; nose = { x: x1 - 6, y: top - 6, r: 6 }; idl = { x: x1 - 40, y: top - 64, r: 6 }; C = [tail, nose, idl]; carr = [x0 + 80, x1 - 50]; beams = [x0 + 120, x0 + 380]; }
+  else { nose = { x: x0 + 6, y: top - 6, r: 6 }; tail = { x: x1 - 35, y: top - 35, r: 35 }; idl = { x: x0 + 40, y: top - 64, r: 6 }; C = [nose, tail, idl]; carr = [x0 + 15, x1 - 75]; beams = [x0 + 530, x0 + 670]; }
+  var L = beltLoop(C), tex = stripeTex('#2a2e34', '#4b525b', 40, 6), mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+  var spin = [];
+  D.BELT_Z.forEach(function(z){
+    ribbon(L, 36, z, mat, 40, g); beltSide(C, 1.5, 36, z, M.belt, g);
+    box(carr[1] - carr[0], 22, 26, (carr[0] + carr[1]) / 2, top - 14, z, M.steel, g);                    // portant (dins del bucle)
+    var nb = id === 'in' ? [carr[1], nose.x] : [nose.x, carr[0]];
+    box(nb[1] - nb[0], 8, 6, (nb[0] + nb[1]) / 2, top - 7, z, M.steel, g);                                 // suport del nas
+    box(6, top - 25 - idl.y, 6, idl.x, (top - 25 + idl.y) / 2, z, M.steel, g);                             // suport del rodet de retorn
+    spin.push({ m: cyl(5, 34, 'z', nose.x, nose.y, z, M.inox, g, 14), r: 6 }, { m: cyl(5, 34, 'z', idl.x, idl.y, z, M.inox, g, 14), r: 6 });
+  });
+  var drum = cyl(tail.r - 1, 350, 'z', tail.x, tail.y, 0, new THREE.MeshStandardMaterial({ map: stripeTex('#9aa2ab', '#5f666e', 30, 10), roughness: 0.4, metalness: 0.8 }), g, 40);
+  spin.push({ m: drum, r: tail.r });
+  cyl(10, 420, 'z', tail.x, tail.y, 0, M.steel, g, 16);
+  beams.forEach(function(bx){
+    box(40, 30, 470, bx, top - 40, 0, M.inox, g);                                                           // travesser (dins del bucle)
+    [-1, 1].forEach(function(sg){ profile(top - 55, 'y', bx, (top - 55) / 2, sg * 215, g); cyl(25, 8, 'y', bx, 4, sg * 215, M.black, g, 18); });
+  });
+  [-1, 1].forEach(function(sg){                                                                              // coixinets del tambor i pletina al travesser
+    box(50, 50, 24, tail.x, tail.y, sg * 187, M.zinc, g);
+    var b0 = beams[id === 'in' ? 0 : 1]; box(Math.abs(b0 - tail.x), 16, 8, (b0 + tail.x) / 2, tail.y, sg * 187, M.zinc, g);
+  });
+  var mot = { spin: [] };
+  if (id === 'in') {   /* M2 penjat sota la cua amb corretja trapezoidal fins al tambor */
+    var mx = x0 + 60, my = top - 180;
+    box(90, 90, 80, mx, my, 150, M.gear, g); cyl(35, 150, 'z', mx, my, 35, M.motor, g, 28);
+    for (var f = 0; f < 5; f++) cyl(38, 3, 'z', mx, my, -20 + f * 24, M.motor, g, 28);
+    box(10, 120, 80, x0 + 112, my + 70, 150, M.zinc, g);
+    mot.p1 = pulley(mx, my, 214, 20, 12, g); mot.p2 = pulley(tail.x, tail.y, 214, 30, 12, g);
+    var bm = new THREE.MeshStandardMaterial({ map: stripeTex('#1c1f23', '#3e444c', 10, 3), roughness: 0.85, side: THREE.DoubleSide });
+    mot.L = beltLoop([{ x: mx, y: my, r: 21 }, { x: tail.x, y: tail.y, r: 31 }]); ribbon(mot.L, 10, 214, bm, 10, g); beltSide([{ x: mx, y: my, r: 21 }, { x: tail.x, y: tail.y, r: 31 }], 1.5, 10, 214, M.black, g); mot.tex = bm.map; mot.r1 = 20; mot.r2 = 30;
+  } else {             /* M4 motorreductor muntat directament a l'eix del tambor */
+    box(80, 80, 60, tail.x, tail.y, 240, M.gear, g); cyl(33, 150, 'z', tail.x, tail.y, 345, M.motor, g, 28);
+    for (var f2 = 0; f2 < 5; f2++) cyl(36, 3, 'z', tail.x, tail.y, 285 + f2 * 24, M.motor, g, 28);
+  }
+  machine.add(g);
+  CONV[id] = { g: g, L: L, tex: tex, spin: spin, mot: mot, x0: x0, x1: x1, top: top, travel: 0, v: 0 };
+  return CONV[id];
+}
+cintaCostella('in', -760, 110, 500);
+cintaCostella('out', 190, 960, 800);
+
+/* ===== TRANSPORTADORS DE RODETS (M1 entrada, M5 sortida) ===== */
+function rollerConv(id, x0, x1, top, drivePos){
+  var g = new THREE.Group(), pitch = 75, n = Math.floor((x1 - x0) / pitch), W = 400, rl = [];
+  for (var i = 0; i < n; i++) {
+    var rm = sh(new THREE.Mesh(new THREE.CylinderGeometry(25, 25, 360, 24), rollMat)); rm.rotation.x = Math.PI / 2;
+    rm.position.set(x0 + pitch / 2 + i * pitch, top - 25, 0); g.add(rm); rl.push(rm);
+    cyl(6, 400, 'z', x0 + pitch / 2 + i * pitch, top - 25, 0, M.steel, g, 10);
+  }
+  [-1, 1].forEach(function(sg){
+    box(x1 - x0, 100, 3, (x0 + x1) / 2, top - 55, sg * (W / 2), M.inox, g);
+    box(x1 - x0, 3, 34, (x0 + x1) / 2, top - 5, sg * (W / 2 + 15), M.inox, g);
+    box(x1 - x0, 3, 34, (x0 + x1) / 2, top - 105, sg * (W / 2 + 15), M.inox, g);
+    var nl = Math.max(2, Math.round((x1 - x0) / 900));
+    for (var j = 0; j <= nl; j++) {
+      var lx = x0 + 70 + j * (x1 - x0 - 140) / nl;
+      profile(top - 105, 'y', lx, (top - 105) / 2, sg * (W / 2 + 20), g); cyl(30, 12, 'y', lx, 6, sg * (W / 2 + 20), M.black, g, 20);
+    }
+  });
+  for (var k = 0; k <= 2; k++) profile(W + 40, 'z', x0 + 70 + k * (x1 - x0 - 140) / 2, top - 130, 0, g);
+  var mx = drivePos, my = top - 60, mz = W / 2 + 70;
+  box(120, 110, 90, mx, my, mz - 20, M.gear, g);
+  cyl(42, 170, 'z', mx, my, mz + 95, M.motor, g, 28);
+  for (var f = 0; f < 6; f++) cyl(46, 3, 'z', mx, my, mz + 40 + f * 22, M.motor, g, 28);
+  box(60, 50, 60, mx, my + 40, mz + 180, M.black, g);
+  /* transmissió per cadena sota els rodets (protegida pel canal) */
+  box(x1 - x0 - 40, 14, 10, (x0 + x1) / 2, top - 70, W / 2 - 12, M.black, g);
+  machine.add(g);
+  CONV[id] = { g: g, rollers: rl, x0: x0, x1: x1, top: top, travel: 0, v: 0 };
+}
+rollerConv('rin', -2300, -772, 500, -1100);
+rollerConv('rout', 972, 2500, 800, 2300);
+
+/* cerramiento: faldón inferior inox + paneles de policarbonato transparente con marco inox */
+var panelMat = new THREE.MeshStandardMaterial({ color: 0xd2e8ff, transparent: true, opacity: 0.14, roughness: 0.05, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
+var guards = new THREE.Group(); machine.add(guards);
+function clearPanel(w, h, x, y, z, ry){
+  var p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry || 0;
+  p.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), panelMat));
+  [[0, h / 2, w, 20], [0, -h / 2, w, 20]].forEach(function(e){ box(e[2], e[3], 20, e[0], e[1], 0, M.inox, p); });
+  [-w / 2, w / 2].forEach(function(xx){ box(20, h, 20, xx, 0, 0, M.inox, p); });
+  guards.add(p); return p;
+}
+var GZ = 345, GX0 = D.GX0, GX1 = FX + 245, YS = 300, YT = D.HF - 25;
+[-1, 1].forEach(function(sg){
+  clearPanel(GX1 - GX0, YT - YS, (GX0 + GX1) / 2, (YS + YT) / 2, sg * GZ, 0);
+  var sk = box(GX1 - GX0, YS, 3, (GX0 + GX1) / 2, YS / 2, sg * GZ, M.inox, guards);
+  for (var l = 0; l < 6; l++) box(120, 6, 2, GX0 + 140 + l * 18 * 0 + (sg > 0 ? 520 : 120), 40 + l * 14, sg * (GZ + 3), M.black, guards);
+});
+// testeros con hueco para las cajas (entrada y salida): dos paneles laterales + dintel
+[[GX0, 500, -1], [GX1, 800, 1]].forEach(function(e){
+  var xe = e[0], top = e[1], ytop = top + 420;
+  [-1, 1].forEach(function(sg){ clearPanel(155, YT - YS, xe, (YS + YT) / 2, sg * (190 + 77.5), Math.PI / 2); });
+  clearPanel(380, YT - ytop, xe, (ytop + YT) / 2, 0, Math.PI / 2);
+  box(3, YS, 2 * GZ, xe, YS / 2, 0, M.inox, guards);
+  // túnel de protección de acero inox (L = 400): suelo libre, techo y laterales
+  var dir = e[2], L = 400, cx = xe + dir * L / 2;
+  box(L, 3, 392, cx, top + 420, 0, M.inox, guards);
+  [-1, 1].forEach(function(sg){ box(L, 420 - 5, 3, cx, top + 5 + (420 - 5) / 2, sg * 193, M.inox, guards); });
+  // postes galvanizados con emisor/receptor de cortina fotoeléctrica en la boca del túnel
+  [-1, 1].forEach(function(sg){
+    var px = xe + dir * L, pz = sg * 235;
+    box(50, 1400, 30, px, 700, pz, M.galv, guards); box(120, 8, 90, px, 4, pz, M.black, guards);
+    box(8, 700, 10, px - dir * 20, top + 200, pz - sg * 0, MT(0xff3030, 0.3, 0, { emissive: 0x660000 }), guards);
+    box(2, 60, 40, px + dir * 26, 1250, pz, MT(0xffffff, 0.5), guards); box(2, 40, 40, px + dir * 26, 1150, pz, MT(0xe8a400, 0.5), guards);
+    box(2, 60, 40, px + dir * 26, 1050, pz, MT(0xc8102e, 0.5), guards);
+  });
+});
+(function(){ var roof = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0, 2 * GZ), panelMat); roof.rotation.x = -Math.PI / 2; roof.position.set((GX0 + GX1) / 2, YT, 0); guards.add(roof); })();
+// puerta con tirador inox, interruptor de seguridad codificado y paro de emergencia
+box(8, 770, 8, 30, 685, GZ + 6, M.inox, guards); box(8, 770, 8, 430, 685, GZ + 6, M.inox, guards);
+cyl(9, 220, 'y', 405, 690, GZ + 24, M.inox, guards, 14); box(10, 12, 24, 405, 790, GZ + 14, M.inox, guards); box(10, 12, 24, 405, 590, GZ + 14, M.inox, guards);
+box(40, 110, 30, 450, 800, GZ + 18, M.black, guards);
+box(70, 90, 40, 470, 960, GZ + 20, M.yellow, guards); cyl(24, 22, 'z', 470, 960, GZ + 50, M.red, guards, 24);
+
+/* consola HMI en columna inox con pantalla táctil y botonera */
+(function(){
+  var hx = -120, hz = GZ + 80;
+  cyl(20, 1180, 'y', hx, 590, hz, M.inox, machine, 20); box(160, 10, 160, hx, 5, hz, M.black, machine);
+  box(40, 40, 260, hx, 1080, hz - 130 + 60, M.inox, machine);
+  var p = new THREE.Group(); p.position.set(hx, 1130, hz + 130); p.rotation.x = -0.35; machine.add(p);
+  box(330, 230, 60, 0, 0, 0, M.inox, p);
+  box(290, 165, 4, 0, 18, 31, MT(0x0b1a2e, 0.15, 0.1, { emissive: 0x0a2a55, emissiveIntensity: 0.55 }), p);
+  [[-120, 0x2ecc71], [-60, 0xf5f5f5], [0, 0x2e7dd1], [60, 0x222222]].forEach(function(b){ cyl(15, 12, 'z', b[0], -88, 33, MT(b[1], 0.4, 0.1), p, 20); });
+  cyl(20, 14, 'z', 120, -88, 33, M.red, p, 24);
+})();
+// baliza apilable de tres colores sobre mástil
+cyl(8, 150, 'y', FX + 215, 1175, -315, M.black, machine, 12);
+[[1260, 0x22cc55, 0x0b5a22], [1296, 0xffb000, 0x6a4a00], [1332, 0xf2f6ff, 0x777777]].forEach(function(l){ cyl(24, 32, 'y', FX + 215, l[0], -315, MT(l[1], 0.3, 0, { emissive: l[2] }), machine, 20); });
+cyl(26, 8, 'y', FX + 215, 1354, -315, M.black, machine, 20);
+
+/* cuadro eléctrico de acero inoxidable con filtro de ventilación y piloto */
+var cab = new THREE.Group(); cab.position.set(FX + 520, 0, -330); machine.add(cab);
+box(500, 800, 250, 0, 400, 0, M.cab, cab);
+box(480, 780, 6, 0, 400, 128, M.inox, cab);
+cyl(10, 8, 'z', 150, 400, 134, M.black, cab, 16);
+box(120, 70, 4, -100, 640, 131, M.led, cab); cyl(14, 6, 'z', 40, 680, 133, MT(0x22cc55, 0.3, 0, { emissive: 0x0b5a22 }), cab, 16);
+box(110, 110, 6, -170, 160, 131, M.black, cab); for (var gi = 0; gi < 5; gi++) box(100, 3, 4, -170, 125 + gi * 14, 135, M.galv, cab);
+box(520, 40, 270, 0, 20, 0, M.black, cab);
+box(FX + 520, 60, 80, FX / 2 + 260, 90, -330, M.black, machine);   // canal de cable
+
+/* ===== CADENA, BANDEJAS, CAJAS, CICLO Y CONTROLES ===== */
+var LOOP = D.LOOP, PITCH = D.PITCH, NT = D.N_TRAY, NL = D.N_LINKS, PCH = 12.7;
+function pos(s){
+  s = ((s % LOOP) + LOOP) % LOOP; var C = D.CUM, lo = 0, hi = C.length - 1;
+  while (hi - lo > 1) { var m = (lo + hi) >> 1; if (C[m] <= s) lo = m; else hi = m; }
+  var P = D.PATH, a = P[lo], b = P[(lo + 1) % P.length], t = (s - C[lo]) / Math.max(C[lo + 1] - C[lo], 1e-9);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
+}
+/* fases del ciclo: pick = pivote a 468 en ramal ascendente; release = costillas a 800 en el descendente */
+var sPick = 0, sRel = 0, i;
+for (i = 0; i < LOOP; i += 0.5) { var q = pos(i), q2 = pos(i + 0.5); if (q[0] < 5 && q[1] < D.H_PICK && q2[1] >= D.H_PICK) { sPick = i; break; } }
+for (i = sPick; i < sPick + LOOP; i += 0.5) { var r = pos(i), r2 = pos(i + 0.5); if (r[0] > 200 && r[1] + 32 > 800 && r2[1] + 32 <= 800) { sRel = i; break; } }
+var uRel = sRel - sPick, xRel = pos(sRel)[0];
+/* factor horizontal de la caja en la entrega (vx/v de cadena) y perfil de velocidad de cadena con zona lenta en la recogida */
+var kx = (pos(sRel + 2)[0] - pos(sRel - 2)[0]) / 4;
+var KP = 0.5, W_A = -30, W_B = 50, RAMP = 150, KC = 1;
+function ss(t){ t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+function kraw(dd){ var w = dd < W_A ? ss(1 - (W_A - dd) / RAMP) : dd > W_B ? ss(1 - (dd - W_B) / RAMP) : 1; return 1 - (1 - KP) * w; }
+function kmod(s){ var P = PITCH, dd = ((((s - sPick + P / 2) % P) + P) % P) - P / 2; return kraw(dd) * KC; }
+(function(){ var P = PITCH, I = 0, st = 1; for (var q = -P / 2; q < P / 2; q += st) I += st / kraw(q); KC = I / P; })();
+var TD = 160;   /* longitud de rampa de frenado de la caja en la cinta (mm de trayectoria) */
+function gApp(t){ return t < TD ? t * t / (2 * TD) : t - TD / 2; }
+
+/* cadena: eslabones instanciados (placas, rodillos) en ambos lados */
+var chainGroup = new THREE.Group(); machine.add(chainGroup);
+var plateG = new THREE.BoxGeometry(PCH - 0.8, 11.8, 1.6), rollG = new THREE.CylinderGeometry(4, 4, 7.8, 12); rollG.rotateX(Math.PI / 2);
+var pinG = new THREE.CylinderGeometry(2, 2, 13.5, 8); pinG.rotateX(Math.PI / 2);
+var iPlate = new THREE.InstancedMesh(plateG, M.zinc, NL * 4), iRoll = new THREE.InstancedMesh(rollG, M.steel, NL * 2), iPin = new THREE.InstancedMesh(pinG, M.black, NL * 2);
+[iPlate, iRoll, iPin].forEach(function(m){ m.castShadow = true; chainGroup.add(m); });
+var dum = new THREE.Object3D();
+function updateChain(s0){
+  var k = 0, kr = 0;
+  for (var l = 0; l < NL; l++) {
+    var p = pos(s0 + l * PCH); dum.position.set(p[0], p[1], 0); dum.rotation.set(0, 0, p[2]);
+    [-1, 1].forEach(function(sg){
+      var zc = sg * 229, oy = sg > 0 ? D.OY : 0; dum.position.y = p[1] + oy;
+      [-4.8, 4.8].forEach(function(dz){
+        dum.position.z = zc + dz; dum.updateMatrix(); iPlate.setMatrixAt(k++, dum.matrix);
+      });
+      dum.position.z = zc; dum.updateMatrix(); iRoll.setMatrixAt(kr, dum.matrix); iPin.setMatrixAt(kr, dum.matrix); kr++;
+    });
+  }
+  iPlate.instanceMatrix.needsUpdate = iRoll.instanceMatrix.needsUpdate = iPin.instanceMatrix.needsUpdate = true;
+}
+
+/* bandeja real: 6 costillas, montantes, travesaño inferior, brazos y ménsulas de pivote (cotas de design.py) */
+function makeTray(){
+  var g = new THREE.Group(), HC = D.HC;
+  D.RIB_Z.forEach(function(z){
+    box(D.RIB_BACK + 140, 12, 28, (140 - D.RIB_BACK) / 2, 26, z, M.alu, g);   // costilla x[-RIB_BACK,140], h 20..32
+    box(24, 124, 28, 140, -42, z, M.alu, g);    // montante x[128,152]
+  });
+  box(24, 16, 416, 140, -HC + 8, 0, M.aluDark, g);              // travesaño inferior
+  [-1, 1].forEach(function(sg){
+    box(144, 16, 12, 80, -HC + 8, sg * 214, M.aluDark, g);       // brazo
+    var oy = sg > 0 ? D.OY : 0;                                       // lado dcho.: perno en el bucle desplazado OY
+    box(20, 120 + oy, 12, 0, -60 + oy / 2, sg * 214, M.aluDark, g); cyl(10, 12, 'z', 0, oy, sg * 214, M.aluDark, g, 20); // ménsula R10
+    cyl(2.3, 36, 'z', 0, oy, sg * 226, M.black, g, 10);              // perno de pivote en eslabón con orejeta
+               // orejeta del eslabón
+  });
+  return g;
+}
+
+var trays = []; for (i = 0; i < NT; i++) { var tg = makeTray(); machine.add(tg); trays.push(tg); }
+
+/* ===================== POSICIONS CLAU DE L'ELEVADOR ===================== */
+var S_IN = sPick - (D.H_PICK - 455);           // safata en espera a l'entrada: costelles 13 mm sota la cinta (pivot a 455)
+var S_OUT = S_IN + PITCH;                       // l'altra safata, a mig circuit: espera a la sortida
+var sRelB = S_IN, pxRel = 0;
+for (i = S_IN + 300; i < S_OUT; i += 0.5) { var qa = pos(i), qb = pos(i + 0.5); if (qa[0] > 200 && qa[1] + 32 > 800 && qb[1] + 32 <= 800) { sRelB = i; pxRel = qa[0]; break; } }
+var XB5 = pxRel + 60;
+/* perfil de moviment d'un pas (876 mm): 1,0 m/s als trams rectes, 0,45 m/s a les corbes (≤ 0,26 g sobre la caixa), 2,5 m/s² */
+var MV = (function(){
+  var N = Math.round(PITCH), vl = [], vf = [], vb = [], t = [0], A = 2500;
+  for (var u = 0; u <= N; u++) { var a = pos(S_IN + u - 2)[2], b = pos(S_IN + u + 2)[2], d = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))); vl.push(d > 0.01 ? 450 : 1000); }
+  vf[0] = 0; for (u = 1; u <= N; u++) vf[u] = Math.min(vl[u], Math.sqrt(vf[u - 1] * vf[u - 1] + 2 * A));
+  vb[N] = 0; for (u = N - 1; u >= 0; u--) vb[u] = Math.min(vl[u], Math.sqrt(vb[u + 1] * vb[u + 1] + 2 * A));
+  var v = vf.map(function(x, k){ return Math.min(x, vb[k]); });
+  for (u = 1; u <= N; u++) t[u] = t[u - 1] + 2 / Math.max(v[u] + v[u - 1], 30);
+  return { t: t, v: v, T: t[N], N: N };
+})();
+function mvU(tt){ var T = MV.t, lo = 0, hi = T.length - 1; if (tt >= T[hi]) return MV.N; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (T[m] <= tt) lo = m; else hi = m; } return lo + (tt - T[lo]) / Math.max(T[hi] - T[lo], 1e-9); }
+
+/* ===================== ENTRADA: GUIES REGULABLES (Y2) I BARRERA (Y1) ===================== */
+var GX_A = -1500, GX_B = -1240, GX_C = -270, guideW = 150, guideTarget = 150;
+var railMat = MT(0x2f6fb5, 0.55, 0.05);
+var rails = [-1, 1].map(function(sg){
+  var r = { sg: sg, straight: box(GX_C - GX_B, 60, 10, (GX_B + GX_C) / 2, 555, 0, railMat, machine), flare: new THREE.Group(), rods: [] };
+  var fm = sh(new THREE.Mesh(new THREE.BoxGeometry(1, 60, 10), railMat)); fm.position.x = -0.5; r.flare.add(fm); r.flareMesh = fm; r.flare.position.set(GX_B, 555, 0); machine.add(r.flare);
+  [-1150, -900].forEach(function(ax){
+    var body = box(70, 60, 170, ax, 555, sg * 340, MT(0x30363d, 0.45, 0.4), machine); cyl(14, 30, 'z', ax, 555, sg * 440, M.black, machine, 16);
+    box(30, 60, 30, ax, 495 + 30, sg * 300, M.zinc, machine); box(30, 8, 80, ax, 497, sg * 262, M.zinc, machine);
+    var rod = cyl(8, 1, 'z', ax, 555, 0, M.inox, machine, 14); r.rods.push(rod);
+  });
+  return r;
+});
+function railZ(){ return guideW / 2 + 12; }   // cara interior
+function updRails(){
+  var zi = railZ(), zc = zi + 5;
+  rails.forEach(function(r){
+    r.straight.position.z = r.sg * zc;
+    var dz = (195 - zc), len = Math.hypot(GX_B - GX_A, dz); r.flareMesh.scale.x = len; r.flareMesh.position.x = -len / 2;
+    r.flare.position.z = r.sg * zc; r.flare.rotation.y = r.sg * Math.atan2(dz, GX_B - GX_A);
+    r.rods.forEach(function(rod){ var z0 = zc + 5, z1 = 255, l = Math.max(1, z1 - z0); rod.scale.y = l; rod.position.z = r.sg * (z0 + l / 2); });
+  });
+}
+function wallZ(x){ var zi = railZ(); if (x <= GX_A) return 190; if (x >= GX_B) return zi; return 190 + (zi - 190) * (x - GX_A) / (GX_B - GX_A); }
+var XG = -766, GATE_LINE = -772;
+var gate = new THREE.Group(); gate.position.set(XG, 555, 0); machine.add(gate);
+box(8, 110, 100, 0, 0, 0, MT(0xd62828, 0.5, 0.2), gate);
+box(24, 250, 24, -18, -185, 0, M.inox, gate); cyl(6, 60, 'y', -18, -45, 0, M.steel, gate, 10);
+var gateY = 555;
+box(40, 20, 120, XG - 18, 238, 0, M.zinc, machine);   // suport fix del cilindre
+
+/* ===================== DETECTORS B1–B9 (LED verd = actiu) ===================== */
+var XPF = -260;          // front de la caixa a la pre-parada (B9), just abans de les costelles
+var ledOn = MT(0x22ff66, 0.3, 0, { emissive: 0x22ff66, emissiveIntensity: 1.2 }), ledOff = MT(0x3a3f45, 0.5, 0);
+var SENS = {};
+function photo(tag, x, y, z){
+  [-1, 1].forEach(function(sg){ var g = new THREE.Group(); g.position.set(x, y, sg * z);
+    cyl(9, 60, 'z', 0, 0, 0, M.zinc, g, 16); cyl(10, 14, 'z', 0, 0, -sg * 36, M.black, g, 16); box(20, 28, 10, 0, -22, sg * 10, M.zinc, g);
+    var led = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), ledOff); led.position.set(0, 11, sg * 20); g.add(led);
+    machine.add(g); (SENS[tag] = SENS[tag] || []).push(led); });
+}
+function compact(tag, x, y, sides){
+  sides.forEach(function(sg){ var g = new THREE.Group(); g.position.set(x, y, sg * 264);
+    box(30, 22, 12, 0, 0, 0, M.black, g); box(10, 10, 2, 0, 0, -sg * 7, MT(0xff3030, 0.3, 0, { emissive: 0x880000 }), g);
+    var led = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), ledOff); led.position.set(10, 13, 0); g.add(led);
+    machine.add(g); (SENS[tag] = SENS[tag] || []).push(led); });
+}
+photo('B1', -880, 515, 240); photo('B2', -370, 515, 232); photo('B9', XPF - 10, 515, 232); compact('B3', 60, 520, [-1, 1]); compact('B4', 0, 600, [1]);
+compact('B5', XB5, 830, [-1, 1]); photo('B6', 1000, 815, 240); photo('B7', 1400, 815, 240); compact('B8', FX, 700, [1]);
+[['B1', -880, 600, 250], ['B2', -370, 600, 250], ['B9', XPF - 10, 600, -250], ['B3', 60, 600, -300], ['B4', 0, 640, 300], ['B5', XB5, 900, 300], ['B6', 1000, 900, 250], ['B7', 1400, 900, 250], ['B8', FX, 740, 300]]
+  .forEach(function(t){ label(t[0], t[1], t[2], t[3], 70); });
+
+/* ===================== CAIXES ===================== */
+var FMT = { A: { L: 280, W: 150, H: 300, n: 'JELLY' }, B: { L: 360, W: 230, H: 160, n: 'LISA' }, C: { L: 300, W: 230, H: 100, n: 'PERNIL' }, D: { L: 140, W: 110, H: 260, n: 'BLANCA' } };
+var dims = FMT.A, boxes = [], seedN = 0;
+var V = { rin: 350, in: 1000, out: 800, rout: 600 }, A_CONV = 2000, A_BOX = 3000, GAPQ = 120;
+var ZONES = [['rin', -2300, -772, 500], ['in', -760, 110, 500], ['out', 190, 960, 800], ['rout', 972, 2500, 800]];
+function XT(){ return 128 - dims.L / 2; }
+function XP(){ return XPF - dims.L / 2; }
+function newBox(){
+  var g = makeBox(dims.L, dims.W, dims.H, seedN % 3 !== 2, seedN + 1, dims); scene.add(g);
+  var zo = [-48, 34, -22, 55, 6, -40, 26][seedN % 7], lim = Math.max(0, 178 - dims.W / 2); zo = Math.max(-lim, Math.min(lim, zo));
+  var b = { g: g, x: -2300 + dims.L / 2 + 5, y: 500, z: zo, v: 0, st: 'road', k: -1, dx: 0, id: seedN++ };
+  boxes.push(b); return b;
+}
+function clearBoxes(){ boxes.forEach(function(b){ scene.remove(b.g); }); boxes = []; }
+
+/* ===================== ESTAT I GRAFCET ===================== */
+var ST;
+function resetSim(){
+  clearBoxes();
+  ST = { E: 1, L: 2, S: 3, run: true, sA: S_IN, mvT: 0, mvBase: S_IN, b8edge: false, gateY: 555, spawnT: 99, t: 0, outs: [], n: 0, prevB7: false,
+         act: {}, sen: {}, vTray: 0 };
+}
+resetSim();
+var ARR = 25;   // ritme d'arribada de caixes des de la línia (caixes/min)
+function convSpeed(id){ return CONV[id].v; }
+function sensors(){
+  var s = {}, b;
+  function spans(bx, x, y){ return bx.st === 'road' && Math.abs(bx.y - y) < 1 && bx.x - dims.L / 2 <= x && bx.x + dims.L / 2 >= x; }
+  s.B1 = boxes.some(function(b){ return spans(b, -880, 500); });
+  s.B2 = boxes.some(function(b){ return spans(b, -370, 500); });
+  s.B9 = boxes.some(function(b){ return spans(b, XPF - 10, 500); });
+  s.B3 = boxes.some(function(b){ return b.st === 'road' && Math.abs(b.x - XT()) < 0.6 && b.y === 500 && Math.abs(b.v) < 1; });
+  var dIn = Math.abs(((((ST.sA - S_IN) % LOOP) + LOOP) % LOOP)), dTr = Math.min(dIn, Math.abs(dIn - PITCH), Math.abs(dIn - LOOP));
+  s.B4 = dTr < 1; s.B8 = dTr < 1;
+  s.B5 = boxes.some(function(b){ return spans(b, XB5, 800); });
+  s.B6 = boxes.some(function(b){ return spans(b, 1000, 800); });
+  s.B7 = boxes.some(function(b){ return spans(b, 1400, 800); });
+  return s;
+}
+function actuators(){
+  var a = {};
+  var E = ST.E;
+  a.M1 = E >= 10 && E <= 15; a.M2 = E === 11 || E === 12 || E === 14;
+  a.Y1 = E === 11; a.M3 = ST.L === 21; a.M4 = ST.S === 31; a.M5 = ST.S >= 30 && ST.S <= 32;
+  a.Y2 = Math.abs(guideW - guideTarget) > 0.5;
+  return a;
+}
+function approach(v, tgt, a, dt){ return v < tgt ? Math.min(tgt, v + a * dt) : Math.max(tgt, v - a * dt); }
+
+function stepSim(dt){
+  ST.t += dt;
+  var a = ST.act = actuators();
+  /* Y2: guies */
+  if (a.Y2) { guideW = approach(guideW, guideTarget, 120, dt); }
+  /* cintes i rodets */
+  var lead = null; boxes.forEach(function(b){ if (b.st === 'road' && b.y === 500 && b.x + dims.L / 2 > GATE_LINE - 2 && b.x < XT() + 1 && (!lead || b.x > lead.x)) lead = b; });
+  var cmdIn = 0;
+  var preStop = ST.E >= 11 && ST.E <= 13, tgtX = preStop ? XP() : XT();
+  if (a.M2) { cmdIn = V.in; if (lead) { var dd = tgtX - lead.x; cmdIn = dd < 0.3 ? 0 : Math.min(V.in, Math.sqrt(2 * 1800 * dd)); } }
+  CONV.rin.v = approach(CONV.rin.v, a.M1 ? V.rin : 0, A_CONV, dt);
+  CONV.in.v = cmdIn < CONV.in.v ? cmdIn : approach(CONV.in.v, cmdIn, A_CONV, dt);
+  CONV.out.v = approach(CONV.out.v, a.M4 ? V.out : 0, A_CONV, dt);
+  CONV.rout.v = approach(CONV.rout.v, a.M5 ? V.rout : 0, A_CONV, dt);
+  ['rin', 'in', 'out', 'rout'].forEach(function(id){ CONV[id].travel += CONV[id].v * dt; });
+  /* barrera Y1 */
+  var gTgt = a.Y1 ? 440 : 555, overGate = boxes.some(function(b){ return b.st === 'road' && b.y === 500 && b.x - dims.L / 2 < XG + 4 && b.x + dims.L / 2 > XG - 4; });
+  if (!(gTgt > gateY && overGate)) gateY = approach(gateY, gTgt, 500, dt);
+  var gateBlocks = gateY + 55 > 501;
+  /* elevador M3 (servo): un pas de 876 mm per cicle */
+  var sPrev = ST.sA;
+  if (ST.L === 21) { ST.mvT += dt; var u = mvU(ST.mvT); ST.sA = ST.mvBase + u; if (ST.mvT >= MV.T) { ST.sA = ST.mvBase + PITCH; ST.b8edge = true; } }
+  ST.vTray = dt > 0 ? (ST.sA - sPrev) / dt : 0;
+  /* caixes sobre safata */
+  boxes.forEach(function(b){
+    if (b.st !== 'tray') return;
+    var p = pos(ST.sA + b.k * PITCH), px0 = b.x; b.x = p[0] + b.dx; b.y = p[1] + 32; b.z = 0;
+    var vx = dt > 0 ? (b.x - px0) / dt : 0;
+    if (p[0] > 200 && b.y <= 800) { b.st = 'road'; b.y = 800; b.v = Math.max(0, vx); }
+  });
+  /* caixes en transportadors */
+  var road = boxes.filter(function(b){ return b.st === 'road'; }).sort(function(p, q){ return q.x - p.x; });
+  road.forEach(function(b, idx){
+    var Lh = dims.L / 2, vd = 0, centerC = null, best = 0, bestV = 0;
+    ZONES.forEach(function(z){ if (Math.abs(z[3] - b.y) > 1) return; var ov = Math.min(b.x + Lh, z[2]) - Math.max(b.x - Lh, z[1]);
+      if (b.x >= z[1] && b.x <= z[2]) centerC = z[0]; if (ov >= 20 && convSpeed(z[0]) > bestV) { best = ov; bestV = convSpeed(z[0]); } });
+    vd = centerC && convSpeed(centerC) > 0 ? convSpeed(centerC) : bestV;
+    b.v = approach(b.v, vd, A_BOX, dt);
+    var nx = b.x + b.v * dt, lim = Infinity;
+    for (var j = idx - 1; j >= 0; j--) { var o = road[j]; if (Math.abs(o.y - b.y) < 1) { var gap = (b.x < GATE_LINE && o.x < GATE_LINE + Lh) ? GAPQ : 15; lim = o.x - Lh - gap - Lh; break; } }
+    if (gateBlocks && b.y === 500 && b.x + Lh <= GATE_LINE + 0.5) lim = Math.min(lim, GATE_LINE - Lh);
+    if (b.y === 500 && b.x <= XT() + 0.5) lim = Math.min(lim, XT());
+    if (preStop && b.y === 500 && b.x <= XP() + 0.5) lim = Math.min(lim, XP());
+    if (nx > lim) { nx = Math.max(b.x, lim); b.v = Math.min(b.v, 0); if (nx < b.x) nx = b.x; }
+    b.x = nx;
+    if (b.y === 500 && b.x < -700) { var room = Math.max(0, wallZ(b.x + Lh) - dims.W / 2 - 2); if (Math.abs(b.z) > room) b.z = Math.sign(b.z) * room; }
+    else if (b.y === 500) b.z = 0;
+  });
+  /* elevació: les costelles recullen la caixa quan passen per sota */
+  boxes.forEach(function(b){
+    if (b.st !== 'road' || b.y !== 500 || Math.abs(b.x - XT()) > 2) return;
+    for (var k = 0; k < NT; k++) { var p = pos(ST.sA + k * PITCH); if (Math.abs(p[0]) < 3 && p[1] + 32 >= 500 && p[1] < 600) { b.st = 'tray'; b.k = k; b.dx = b.x - p[0]; b.v = 0; } }
+  });
+  boxes = boxes.filter(function(b){ if (b.x > 2550) { scene.remove(b.g); return false; } return true; });
+  /* arribada de caixes des de la línia anterior */
+  ST.spawnT += dt;
+  var last = null; boxes.forEach(function(b){ if (b.st === 'road' && b.y === 500 && (!last || b.x < last.x)) last = b; });
+  if (!a.Y2 && ST.spawnT >= 60 / ARR && (!last || last.x - dims.L / 2 > -2300 + dims.L + GAPQ + 10)) { newBox(); ST.spawnT = 0; }
+  /* GRAFCET */
+  var s = ST.sen = sensors(), X = function(n){ return ST.E === n || ST.L === n || ST.S === n; };
+  var E = ST.E, L = ST.L, Sg = ST.S, X13 = X(13), X15 = X(15), X20 = X(20), X21 = X(21), X22 = X(22), X31 = X(31);
+  if (ST.run) { if (E === 1) E = 10; if (L === 2) L = 20; if (Sg === 3) Sg = 30; }
+  /* entrada: la caixa següent avança fins a la pre-parada (B9) mentre l'elevador puja */
+  if (E === 10 && s.B1 && !s.B9) E = 11; else if (E === 11 && s.B2) E = 12; else if (E === 12 && s.B9 && CONV.in.v < 1) E = 13;
+  else if (E === 13 && s.B4 && X20) E = 14; else if (E === 14 && !s.B9 && s.B3 && s.B4) E = 15; else if (E === 15 && X21) E = 10;
+  if (L === 20 && X15) { L = 21; ST.mvT = 0; ST.mvBase = ST.sA; ST.b8edge = false; } else if (L === 21 && ST.b8edge) L = 22; else if (L === 22 && X31) L = 20;
+  if (Sg === 30 && s.B5 && X22) Sg = 31; else if (Sg === 31 && !s.B5 && s.B6) Sg = 32; else if (Sg === 32 && s.B7) Sg = 30;
+  ST.E = E; ST.L = L; ST.S = Sg;
+  if (s.B7 && !ST.prevB7) { ST.outs.push(ST.t); ST.n++; if (ST.outs.length > 6) ST.outs.shift(); }
+  ST.prevB7 = s.B7;
+}
+
+/* ===================== DIBUIX ===================== */
+function draw(){
+  updRails();
+  gate.position.y = gateY;
+  updateChain(ST.sA);
+  for (var k = 0; k < NT; k++) { var p = pos(ST.sA + k * PITCH); trays[k].position.set(p[0], p[1], 0); }
+  var ang = -ST.sA / D.R;
+  spk.forEach(function(g){ g.rotation.z = ang; });
+  var bt = ST.sA * R2 / D.R;
+  drivePulleys.forEach(function(p){ p.g.rotation.z = p.r === R2 ? ang : -bt / R1; });
+  driveBeltTex.offset.x = -bt / 8; toothMarks.forEach(function(t){ updTeeth(t, bt); }); servoFan.rotation.x = (-bt / R1) * 40 % (Math.PI * 2);
+  ['in', 'out'].forEach(function(id){ var c = CONV[id]; c.tex.offset.x = -c.travel / 40; c.spin.forEach(function(s){ s.m.rotation.y = -c.travel / s.r; });
+    if (c.mot.p1) { var mt = c.travel * 30 / 35; c.mot.p2.rotation.z = -c.travel / 35; c.mot.p1.rotation.z = -mt / 20; c.mot.tex.offset.x = -mt / 10; } });
+  ['rin', 'rout'].forEach(function(id){ var c = CONV[id]; c.rollers.forEach(function(r){ r.rotation.y = -c.travel / 25; }); });
+  boxes.forEach(function(b){ b.g.position.set(b.x, b.y, b.z); });
+  for (var t in SENS) { var on = ST.sen[t]; SENS[t].forEach(function(l){ l.material = on ? ledOn : ledOff; }); }
+}
+
+/* ===================== DETALLS D'ESCENA ===================== */
+/* línies de seguretat al terra */
+(function(){ var ym = MT(0xf2c200, 0.6, 0); [[-2300, 2500, 260], [-2300, 2500, -260]].forEach(function(l){ box(l[1] - l[0], 1, 40, (l[0] + l[1]) / 2, 0.6, l[2] * 2.25, ym, scene); }); })();
+
+/* ===================== ETIQUETES ===================== */
+label('Rodets d\'entrada · M1', -1750, 700, 0, 340);
+label('Guies regulables amb embut · Y2', -1300, 760, 0, 420);
+label('Barrera retràctil · Y1', -770, 760, -60, 300);
+label('Cinta-costella d\'entrada · M2', -420, 820, 0, 400);
+label('Servomotor de l\'elevador · M3', DX + 170, 200, 0, 400);
+label('Corretges dentades 30 → 44', 300, 330, 330, 340);
+label('Cinta-costella de sortida · M4', 700, 1000, 0, 400);
+label('Rodets de sortida · M5', 1750, 980, 0, 340);
+label('Rodes davanteres +240 mm: la safata no gira', FX / 2, 1260, 229, 560);
+label('Safata de 6 costelles (×2)', 160, 1100, 330, 340);
+label('Quadre elèctric', FX + 520, 900, -330, 240);
+label('HMI', -120, 1330, 425, 120);
+
+/* ===================== INTERFÍCIE ===================== */
+var GSTEPS_E = [[1, 'Inici'], [10, 'Esperant caixa'], [11, 'Pas de barrera'], [12, 'Cap a pre-parada'], [13, 'Caixa en espera'], [14, 'Carregant safata'], [15, 'Càrrega completa']];
+var GSTEPS = { E: GSTEPS_E,
+               L: [[2, 'Inici'], [20, 'Entrada'], [21, 'Pujant'], [22, 'Sortida']],
+               S: [[3, 'Inici'], [30, 'Esperant caixa'], [31, 'Extreure caixa'], [32, 'Sortida per rodets']] };
+var gEls = {};
+function buildSteps(){ gEls = {}; ['E', 'L', 'S'].forEach(function(k){ var c = $('g-' + k); if (!c) return; c.innerHTML = ''; GSTEPS[k].forEach(function(s){ var d = document.createElement('div'); d.className = 'st'; d.innerHTML = '<b>' + s[0] + '</b><span>' + s[1] + '</span>'; c.appendChild(d); gEls[k + s[0]] = d; }); }); }
+buildSteps();
+var chips = {};
+['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'M1', 'M2', 'M3', 'M4', 'M5', 'Y1', 'Y2'].forEach(function(t){ var e = document.createElement('span'); e.className = 'chip'; e.textContent = t; ($(t[0] === 'B' ? 'io-b' : 'io-a')).appendChild(e); chips[t] = e; });
+var lastUI = 0;
+function ui(now){
+  if (now - lastUI < 120) return; lastUI = now;
+  ['E', 'L', 'S'].forEach(function(k){ GSTEPS[k].forEach(function(s){ gEls[k + s[0]].classList.toggle('on', ST[k] === s[0]); }); });
+  for (var t in chips) chips[t].classList.toggle('on', !!(ST.sen[t] || ST.act[t]));
+  var o = ST.outs, cad = o.length > 2 ? 60 * (o.length - 1) / (o[o.length - 1] - o[0]) : 0;
+  $('rd-cad').textContent = cad ? cad.toFixed(1) + ' caixes/min' : '—';
+  $('rd-cyc').textContent = cad ? (60 / cad).toFixed(2) + ' s' : '—';
+  $('rd-n').textContent = String(ST.n);
+  $('rd-v').textContent = (Math.abs(ST.vTray) / 1000).toFixed(2) + ' m/s';
+}
+var S = { play: !reduce, speed: 1 };
+var last = performance.now();
+function loop(now){
+  var dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (S.play) { var h = dt * S.speed, n = Math.ceil(h / 0.01); for (var q = 0; q < n; q++) stepSim(h / n); }
+  draw(); ui(now); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+function bind(id, ev, fn){ var e = $(id); if (e) e.addEventListener(ev, fn); }
+function setPlay(v){ S.play = v; $('b-play').textContent = v ? 'Paro' : 'Marxa'; $('b-play').setAttribute('aria-pressed', String(v)); }
+bind('b-play', 'click', function(){ setPlay(!S.play); });
+bind('b-step', 'click', function(){ setPlay(false); for (var q = 0; q < 10; q++) stepSim(0.01); });
+bind('b-reset', 'click', function(){ resetSim(); });
+bind('s-arr', 'input', function(e){ ARR = +e.target.value; $('rd-arr').textContent = ARR + ' caixes/min'; });
+bind('s-spd', 'input', function(e){ S.speed = +e.target.value; $('rd-spd').textContent = '×' + S.speed.toFixed(2).replace(/\.?0+$/, ''); });
+document.querySelectorAll('[data-box]').forEach(function(b){ b.addEventListener('click', function(){
+  dims = FMT[b.dataset.box]; guideTarget = dims.W;
+  document.querySelectorAll('[data-box]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); resetSim();
+}); });
+function view(p, t){ camera.position.set(p[0], p[1], p[2]); controls.target.set(t[0], t[1], t[2]); controls.update(); }
+var VIEWS = { iso: [[2500, 1750, 3100], [150, 620, 0]], front: [[200, 700, 4200], [200, 700, 0]], side: [[4200, 800, 0.1], [200, 600, 0]], top: [[200, 4600, 1], [200, 400, 0]],
+              entry: [[-1300, 1150, 1150], [-900, 520, 0]], drive: [[700, 420, 1200], [290, 330, 256]], exit: [[1500, 1250, 1200], [800, 820, 0]] };
+document.querySelectorAll('[data-view]').forEach(function(b){ b.addEventListener('click', function(){
+  var v = VIEWS[b.dataset.view]; view(v[0], v[1]);
+  if (b.dataset.view === 'drive') { nearItems.forEach(function(m){ m.visible = false; }); guards.visible = false; $('t-plate').checked = false; $('t-guard').checked = false; }
+}); });
+function tog(id, fn){ bind(id, 'change', function(e){ fn(e.target.checked); }); }
+tog('t-guard', function(v){ guards.visible = v; });
+tog('t-lab', function(v){ labels.visible = v; });
+tog('t-plate', function(v){ nearItems.forEach(function(m){ m.visible = v; }); });
+tog('t-chain', function(v){ chainGroup.visible = v; });
+view(VIEWS.iso[0], VIEWS.iso[1]);
+if (window.innerWidth < 700) { labels.visible = false; $('t-lab').checked = false; view([3900, 3000, 5400], [150, 600, 0]); }
+setPlay(S.play);
+window.__sim = { stepSim: stepSim, get ST(){ return ST; }, get boxes(){ return boxes; }, trays: trays, machine: machine, scene: scene, MV: MV, CONV: CONV, view: view, draw: draw, setPlay: setPlay, guards: guards, labels: labels, pos: pos, S_IN: S_IN, sensors: sensors };
+requestAnimationFrame(loop);
+
+</script>
+</body></html>
