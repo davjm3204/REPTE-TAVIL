@@ -828,7 +828,7 @@ var GSTEPS = { E: GSTEPS_E,
                L: [[2, 'Inici'], [20, 'Entrada'], [21, 'Pujant'], [22, 'Sortida']],
                S: [[3, 'Inici'], [30, 'Esperant caixa'], [31, 'Extreure caixa'], [32, 'Sortida per rodets']] };
 var gEls = {};
-function buildSteps(){ gEls = {}; ['E', 'L', 'S'].forEach(function(k){ var c = $('g-' + k); if (!c) return; c.innerHTML = ''; GSTEPS[k].forEach(function(s){ var d = document.createElement('div'); d.className = 'st'; d.innerHTML = '<b>' + s[0] + '</b><span>' + s[1] + '</span>'; c.appendChild(d); gEls[k + s[0]] = d; }); }); }
+function buildSteps(){ gEls = {}; ['E', 'L', 'S'].forEach(function(k){ var c = $('g-' + k); if (!c) return; c.innerHTML = ''; GSTEPS[k].forEach(function(s){ var d = document.createElement('div'); d.className = 'st'; d.innerHTML = '<b>' + (s[0] < 10 ? 0 : s[0]) + '</b><span>' + s[1] + '</span>'; c.appendChild(d); gEls[k + s[0]] = d; }); }); }
 buildSteps();
 var chips = {};
 ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'M1', 'M2', 'M3', 'M4', 'M5', 'Y1', 'Y2'].forEach(function(t){ var e = document.createElement('span'); e.className = 'chip'; e.textContent = t; ($(t[0] === 'B' ? 'io-b' : 'io-a')).appendChild(e); chips[t] = e; });
