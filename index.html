@@ -41,6 +41,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .io{display:flex;flex-wrap:wrap;gap:4px}
 .chip{font:600 11px var(--fb);padding:2px 6px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
 .chip.on{background:var(--on);border-color:var(--on);color:#fff}
+.fsb{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));z-index:5;display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.18);font:600 13px var(--fb)}
+.fsb svg{width:16px;height:16px;flex:none}
+body.fs{overflow:hidden}
+body.fs .top,body.fs .panel{display:none}
+body.fs #stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;z-index:20}
+body.fs .hint{display:none}
 @media (max-width:700px){
   .top p{display:none}
   #stage{flex:none;height:62vh;min-height:300px}
@@ -50,7 +56,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 }
 </style></head><body>
 <div class="top"><h1>Elevador de safates en paral·lelogram · repte TAVIL</h1><p>Control per tres GRAFCET (entrada · elevador · sortida) · 2 cadenes 08B-1 desfasades 240 mm · 500 → 800 mm</p></div>
-<div id="stage"><div class="hint">Arrossega per girar · roda o pessic per fer zoom · dos dits o botó dret per desplaçar</div></div>
+<div id="stage"><button id="b-fs" class="fsb" type="button" aria-pressed="false" aria-label="Pantalla completa"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path id="fs-ico" d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4"/></svg><span id="fs-lbl">Pantalla completa</span></button><div class="hint">Arrossega per girar · roda o pessic per fer zoom · dos dits o botó dret per desplaçar</div></div>
 <div class="panel">
 <div class="grp"><h2>Funcionament</h2><div class="row"><button id="b-play" aria-pressed="true">Paro</button><button id="b-step">Pas</button><button id="b-reset">Reinicia</button></div>
 <label class="sl">Arribada de caixes des de la línia <span id="rd-arr">25 caixes/min</span><input id="s-arr" type="range" min="6" max="30" step="1" value="25"></label>
@@ -855,6 +861,27 @@ function setPlay(v){ S.play = v; $('b-play').textContent = v ? 'Paro' : 'Marxa';
 bind('b-play', 'click', function(){ setPlay(!S.play); });
 bind('b-step', 'click', function(){ setPlay(false); for (var q = 0; q < 10; q++) stepSim(0.01); });
 bind('b-reset', 'click', function(){ resetSim(); });
+/* pantalla completa: amaga títol i panells i, si el navegador ho permet, passa a pantalla completa real */
+var FS_IN = 'M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4', FS_OUT = 'M5.5 1.5v4h-4M14.5 5.5h-4v-4M10.5 14.5v-4h4M1.5 10.5h4v4';
+function setFs(on){
+  document.body.classList.toggle('fs', on);
+  var b = $('b-fs'); if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Surt de pantalla completa' : 'Pantalla completa'); }
+  var l = $('fs-lbl'); if (l) l.textContent = on ? 'Surt' : 'Pantalla completa';
+  var ic = $('fs-ico'); if (ic) ic.setAttribute('d', on ? FS_OUT : FS_IN);
+  resize();
+}
+function fsNative(){ return document.fullscreenElement || document.webkitFullscreenElement; }
+bind('b-fs', 'click', function(){
+  var on = !document.body.classList.contains('fs');
+  setFs(on);
+  try {
+    var el = document.documentElement;
+    if (on) { var r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null); if (r && r.catch) r.catch(function(){}); }
+    else if (fsNative()) { var x = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? document.webkitExitFullscreen() : null); if (x && x.catch) x.catch(function(){}); }
+  } catch (e) {}
+});
+['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){ document.addEventListener(ev, function(){ if (!fsNative() && document.body.classList.contains('fs')) setFs(false); }); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('fs') && !fsNative()) setFs(false); });
 bind('s-arr', 'input', function(e){ ARR = +e.target.value; $('rd-arr').textContent = ARR + ' caixes/min'; });
 bind('s-spd', 'input', function(e){ S.speed = +e.target.value; $('rd-spd').textContent = '×' + S.speed.toFixed(2).replace(/\.?0+$/, ''); });
 document.querySelectorAll('[data-box]').forEach(function(b){ b.addEventListener('click', function(){
